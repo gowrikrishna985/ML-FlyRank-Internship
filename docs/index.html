@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which web pages should be refreshed first? An honest, client-grouped model for content refresh</title>
+<meta name="description" content="A research paper on ranking declining web content for human review, validated with client-grouped splits and compared with a rule-based baseline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f9;--ink:#1b2430;--mute:#5a6675;--rule:#d5dae2;--accent:#1f4e8c;--panel:#ffffff;--fill-bg:#fff3c4;--fill-ink:#6b4e00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a22;--ink:#e6eaf0;--mute:#9aa6b6;--rule:#2c3644;--accent:#8db6ee;--panel:#1b2330;--fill-bg:#4a3b00;--fill-ink:#ffe08a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a22;--ink:#e6eaf0;--mute:#9aa6b6;--rule:#2c3644;--accent:#8db6ee;--panel:#1b2330;--fill-bg:#4a3b00;--fill-ink:#ffe08a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.08rem/1.65 "Newsreader",Georgia,"Times New Roman",serif}
+.wrap{display:grid;grid-template-columns:15rem minmax(0,42rem);gap:3rem;max-width:64rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+nav{position:sticky;top:1.5rem;align-self:start;font:0.88rem/1.5 "IBM Plex Sans",system-ui,sans-serif}
+nav p{margin:0 0 .6rem;color:var(--mute)}
+nav a{display:block;padding:.25rem 0;color:var(--mute);text-decoration:none;border-left:2px solid var(--rule);padding-left:.75rem}
+nav a:hover,nav a:focus-visible{color:var(--accent);border-left-color:var(--accent)}
+header h1{font-size:2.3rem;line-height:1.15;margin:0 0 .75rem;font-weight:600;letter-spacing:-.01em}
+.by{font:.92rem "IBM Plex Sans",system-ui,sans-serif;color:var(--mute);margin:0 0 2rem}
+h2{font-size:1.5rem;margin:3rem 0 .75rem;font-weight:600;line-height:1.25}
+h3{font-size:1.15rem;margin:1.75rem 0 .4rem}
+p{margin:0 0 1rem}
+a{color:var(--accent)}
+.abstract{background:var(--panel);border-left:4px solid var(--accent);padding:1.1rem 1.25rem;margin-bottom:1rem}
+.abstract h2{margin:0 0 .5rem;font-size:1.1rem}
+.abstract p:last-child{margin:0}
+.fill{background:var(--fill-bg);color:var(--fill-ink);padding:0 .25em;border-radius:3px;font:600 .85em "IBM Plex Sans",system-ui,sans-serif}
+table{width:100%;border-collapse:collapse;font:.9rem/1.45 "IBM Plex Sans",system-ui,sans-serif;margin:1rem 0}
+.scroll{overflow-x:auto}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+figure{margin:1.5rem 0}
+figure img{max-width:100%;height:auto;display:block;background:var(--panel)}
+figcaption{font:.9rem/1.5 "IBM Plex Sans",system-ui,sans-serif;color:var(--mute);margin-top:.5rem}
+figcaption strong{color:var(--ink)}
+ol.rec{padding-left:1.25rem}
+ol.rec li{margin-bottom:.9rem}
+code{font:.85em ui-monospace,Menlo,Consolas,monospace;background:var(--panel);padding:.1em .35em;border-radius:3px}
+footer{margin-top:3rem;padding-top:1.25rem;border-top:1px solid var(--rule);font:.9rem/1.5 "IBM Plex Sans",system-ui,sans-serif;color:var(--mute)}
+@media (max-width:52rem){.wrap{display:block;padding-top:1.5rem}nav{position:static;margin-bottom:2rem}header h1{font-size:1.8rem}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Sections">
+<p>Contents</p>
+<a href="#abstract">Abstract</a>
+<a href="#intro">Introduction</a>
+<a href="#data">Data</a>
+<a href="#method">Methodology</a>
+<a href="#results">Results</a>
+<a href="#limits">Limitations</a>
+<a href="#recs">Recommendations</a>
+<a href="#repro">Reproducibility</a>
+<a href="#credit">Acknowledgments</a>
+</nav>
+
+<main>
+<header>
+<h1>Which web pages should be refreshed first?</h1>
+<p class="by">An honest, client-grouped model for content refresh prioritization · Gowri, B.Tech AI &amp; Data Science, MITS · FlyRank ML Internship</p>
+</header>
+
+<section id="abstract" class="abstract">
+<h2>Abstract</h2>
+<p>Content teams cannot review every page, so they need a defensible way to choose which pages to look at first. We ask whether a model can rank declining pages better than a simple rule built on staleness and visibility. We use a 30,000-page anonymized sample from 32 clients in the FlyRank ML Internship dataset, remove the columns the label is derived from, and validate on clients the model has never seen. In 5-fold client-grouped validation, a Random Forest reached a mean precision@50 of 0.72 against 0.58 for the rule, beating it in 4 of 5 folds (the base rate is 0.54). The result supports a human-reviewed queue of pages worth checking first; it does not show that any refresh will cause recovery.</p>
+</section>
+
+<section id="intro">
+<h2>Introduction</h2>
+<p>Picture a content manager with thousands of published pages and time to review a few dozen this week. Some pages are quietly losing search visibility; most are fine. A wrong pick wastes an hour, and a missed one keeps losing traffic.</p>
+<p>The common shortcut is a rule: old pages get refreshed. This paper tests that rule against a trained model and asks a second, harder question: does the evaluation hold up when the model meets a client it has never seen? Honest validation turned out to matter as much as the model itself.</p>
+</section>
+
+<section id="data">
+<h2>Data</h2>
+<div class="scroll"><table>
+<tr><th>Item</th><th>Detail</th></tr>
+<tr><td>Source</td><td>FlyRank ML Internship dataset, anonymized starter extract</td></tr>
+<tr><td>Scale</td><td>30,000 pages from 32 pseudonymized clients (about 940 pages per client)</td></tr>
+<tr><td>Fields</td><td>Search impressions, clicks, CTR and average position; sessions, engagement and scroll; content age and days since update; word count; search volume, competition and CPC; tier labels</td></tr>
+<tr><td>Window</td><td>90-day performance window, one snapshot</td></tr>
+<tr><td>Excluded</td><td>Label source columns (<code>trend_direction</code>, <code>trend_pct</code>) and the pseudonymous IDs, which are used only for grouping</td></tr>
+<tr><td>Missing data</td><td>Word count is missing for 26% of pages and is never treated as "thin content"; average position 0 means no data</td></tr>
+</table></div>
+<p>Everything is anonymized. No client names, site addresses, page titles or search queries appear on this page or in the published outputs.</p>
+</section>
+
+<section id="method">
+<h2>Methodology</h2>
+<h3>Label</h3>
+<p>A page is labelled <em>declining</em> when its 90-day trend direction is "down". The base rate is 0.54 across all 30,000 pages. The label is a trend flag, not a measure of content quality.</p>
+<h3>Leakage checks</h3>
+<p>The label comes from <code>trend_direction</code> and <code>trend_pct</code>, so both are kept out of the features. As a test, we added <code>trend_pct</code> back: precision@10 jumped to 1.00, against 0.80 for the real model. That gap is the leak. The final queue code also stops with an error if a label column enters the features.</p>
+<h3>Baseline</h3>
+<p>The rule flags a page when it has not been updated in 180 or more days and has 500 or more impressions, then ranks flagged pages by impressions. Only 0.6% of pages are old enough to reach the 180-day cutoff, so the rule has little to work with. Its precision is the floor: if the model cannot beat it, it should not be used.</p>
+<h3>Model and validation</h3>
+<p>We trained Logistic Regression, a Decision Tree and a Random Forest (<code>n_estimators=200, max_depth=10, min_samples_leaf=25, class_weight="balanced_subsample"</code>, seed 42) on 56 features. All scores use a <strong>client-grouped split</strong>: a first holdout of 6 clients (2,325 pages), then 5-fold grouped validation. A random row split puts 31 of 32 clients in both training and test, which inflates the scores. The metric is precision@K, because reviewers only act on the top of the list.</p>
+</section>
+
+<section id="results">
+<h2>Results</h2>
+<p>On the 6-client holdout (base rate 0.39), the Random Forest ranked the top of the list best at every K.</p>
+<div class="scroll"><table>
+<tr><th>Model (same holdout)</th><th>Precision@10</th><th>@20</th><th>@50</th></tr>
+<tr><td>Rule baseline</td><td>0.50</td><td>0.30</td><td>0.42</td></tr>
+<tr><td>Logistic Regression</td><td>0.50</td><td>0.45</td><td>0.56</td></tr>
+<tr><td>Decision Tree</td><td>0.60</td><td>0.50</td><td>0.56</td></tr>
+<tr><td><strong>Random Forest</strong></td><td><strong>0.80</strong></td><td><strong>0.75</strong></td><td><strong>0.76</strong></td></tr>
+</table></div>
+<figure>
+<img src="img/fig1_model_vs_baseline.png" alt="Bar chart of precision at 10, 20 and 50 for the baseline and three models on held-out clients">
+<figcaption><strong>The Random Forest leads at every K on held-out clients.</strong> At K=10 that is 8 of 10 pages, so treat the first column as noisy.</figcaption>
+</figure>
+<h3>The split matters</h3>
+<figure>
+<img src="img/fig2_random_vs_grouped.png" alt="Precision at K for a random split versus a client-grouped split">
+<figcaption><strong>A random split reads 1.00 at K=10; the honest split reads 0.80.</strong> The difference comes from clients appearing in both training and test.</figcaption>
+</figure>
+<h3>A wider test</h3>
+<p>One 6-client holdout is a small sample, so we repeated the test with 5 client-grouped folds. Mean precision@50 was 0.72 for the model (range 0.46 to 0.88) and 0.58 for the rule. Pooled precision@500 was 0.72 against 0.55, with an overall base rate of 0.54.</p>
+<figure>
+<img src="img/fig3_cv_folds.png" alt="Precision at 50 for the baseline and Random Forest across five grouped folds">
+<figcaption><strong>The model beat the rule in 4 of 5 folds, and lost in one.</strong> In fold 5 the rule scored 0.72 and the model 0.46, so the advantage is not uniform across clients.</figcaption>
+</figure>
+<h3>What the model leans on</h3>
+<p>The most important features were <code>days_with_impressions</code>, <code>impressions_90d</code> and <code>avg_position</code>; permutation importance agreed on the top two. Pages that appear in search on fewer days, with fewer impressions and a worse position, look more like declining pages. The model's main mistakes: 521 false alarms on aging but still-healthy pages, and 237 misses on pages with almost no impressions, where there was too little signal.</p>
+<h3>An assumption that did not hold</h3>
+<figure>
+<img src="img/fig4_decline_by_age.png" alt="Decline rate by content age bucket">
+<figcaption><strong>In this snapshot, older pages declined less often.</strong> The share declining fell from 67% (31 to 90 days) to 43% (over 365 days), so the staleness assumption behind the baseline was not supported here.</figcaption>
+</figure>
+<p>Under a fixed review budget of 120 pages, the model's top picks were 70% truly declining against 60% for the rule, about 12 more true decliners found. The cost figures behind this are illustrative.</p>
+</section>
+
+<section id="limits">
+<h2>Limitations and honest framing</h2>
+<p>This is a single snapshot of 32 pseudonymized clients. We observed patterns and ranked pages; we ran no experiment, so nothing here shows that refreshing a page makes it recover. The queue ranks pages within this portfolio only, and a new client needs a fresh grouped validation first.</p>
+<p>Performance varied a lot between client groups (precision@50 from 0.46 to 0.88), and the first holdout covers just 6 clients. Days since last update is coarse in this data, mostly around 20 or 104 days. The label is a 90-day trend flag, so it can include normal seasonal movement. Cost and time figures are illustrative.</p>
+</section>
+
+<section id="recs">
+<h2>Ranked recommendations</h2>
+<p>These are decision-support steps in priority order. A person confirms every row before any action. Pages fall into six archetypes; five need action.</p>
+<ol class="rec">
+<li><strong>Engagement problems: rewrite or improve the page experience.</strong> 5,473 pages with a 61% decline rate and median 2,948 impressions. Review first because they are both visible and declining.</li>
+<li><strong>Page-2 pages: improve the title and snippet, then refresh.</strong> 4,181 pages, 60% declining, median position 12. Where the reason code is low CTR for position, check the search snippet before planning a rewrite.</li>
+<li><strong>Stale but visible pages: refresh.</strong> 2,890 pages, 58% declining, median 4,512 impressions. Age alone is a weak signal here, so confirm the decline in live analytics.</li>
+<li><strong>Champions: protect.</strong> 610 pages that rank well (median position 4.2). Any edit needs owner sign-off.</li>
+<li><strong>Low-demand pages: monitor.</strong> 7,994 pages with a 39% decline rate. Prune or merge only after human review.</li>
+</ol>
+<p>The model queue holds 11,430 of the 30,000 pages: 5,545 refresh, 3,044 refresh and review CTR, and 2,841 refresh and review engagement.</p>
+<h3>Never automate</h3>
+<p>Publishing, rewriting or overwriting a live page; deleting, redirecting, merging or noindexing pages; treating a score as proof that a refresh will recover traffic; sending clients "will increase traffic" claims; acting on low-confidence rows or pages with missing data; and using the queue on a new client without grouped re-validation.</p>
+<h3>Monitoring and retraining</h3>
+<p>Starting points, not tuned values: investigate if feature drift (PSI) exceeds 0.25; roll back to the rule baseline if precision@50 on a fresh labelled batch falls below the baseline's; re-check the label if the decline rate moves by more than 10 points; re-validate if over 50% of scored rows come from unseen clients; audit the reason codes if reviewers reject over 30% of the top 50. Re-run the notebook quarterly.</p>
+</section>
+
+<section id="repro">
+<h2>Reproducibility</h2>
+<p>Everything is in the public repository: <a href="https://github.com/gowrikrishna985/ML-FlyRank-Internship">gowrikrishna985/ML-FlyRank-Internship</a>. The notebooks are in <a href="https://github.com/gowrikrishna985/ML-FlyRank-Internship/tree/main/work/notebooks"><code>work/notebooks/</code></a>: the rule baseline, the model comparison, the validation audit, the action playbook, and <a href="https://github.com/gowrikrishna985/ML-FlyRank-Internship/blob/main/work/notebooks/capstone.ipynb">the capstone</a>.</p>
+<p>To rerun, clone the repo in Colab and choose Runtime → Run all. The random seed is 42, and the playbook metrics are saved in <code>work/outputs/playbook_metrics.json</code>.</p>
+</section>
+
+<section id="credit">
+<h2>Acknowledgments and data credit</h2>
+<p>Built on the <a href="https://flyrank.ai" target="_blank" rel="noopener">FlyRank ML Internship dataset</a>. Thanks to the FlyRank internship team and to my college, Muthoot Institute of Technology &amp; Science.</p>
+</section>
+
+<footer>Findings are observed patterns in anonymized data, offered as decision support. © Gowri</footer>
+</main>
+</div>
+</body>
+</html>
